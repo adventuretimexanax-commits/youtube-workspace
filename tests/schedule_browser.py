@@ -20,29 +20,37 @@ try:
   page.evaluate('(s)=>localStorage.setItem("uploadtracker:v1",JSON.stringify(s))',state);page.reload()
   page.locator('[data-open-channel="a"]').click()
   def row(id):return page.locator('[data-order-row="'+id+'"]')
-  assert row('a').locator('.channel-schedule').inner_text()=='Следующее: 2 ноября'
-  assert row('b').locator('.schedule-today').inner_text()=='Сегодня: 31 октября'
-  assert row('b').locator('.schedule-overdue').inner_text()=='Просрочено: 30 октября'
+  assert row('a').locator('.channel-schedule .schedule-label').inner_text()=='Следующее: 2 ноября'
+  assert row('a').locator('.channel-schedule').get_attribute('data-urgency')=='critical'
+  assert row('a').locator('.channel-schedule .schedule-badge').inner_text()=='2 дн.'
+  assert row('b').locator('.schedule-today .schedule-label').inner_text()=='Сегодня: 31 октября'
+  assert row('b').locator('.schedule-today').get_attribute('data-urgency')=='critical'
+  assert row('b').locator('.schedule-overdue .schedule-label').inner_text()=='Просрочено: 30 октября'
   assert row('c').locator('.channel-schedule').inner_text()=='Не запланировано'
-  assert row('d').locator('.channel-schedule').inner_text()=='Просрочено: 29 октября'
+  assert row('d').locator('.channel-schedule .schedule-label').inner_text()=='Просрочено: 29 октября'
   assert 'На паузе' in row('pause').locator('.channel-schedule').inner_text()
   assert 'выложено' not in page.locator('.channel-rail').inner_text()
   assert 'пропусков' not in page.locator('.channel-rail').inner_text()
   assert page.locator('.card-foot').count()==1
   assert page.evaluate('JSON.parse(localStorage.getItem("uploadtracker:v1"))')==state
   page.locator('#nextM').click()
-  assert row('a').locator('.channel-schedule').inner_text()=='Следующее: 2 ноября'
+  assert row('a').locator('.channel-schedule .schedule-label').inner_text()=='Следующее: 2 ноября'
   page.locator('[data-ch="a"][data-d="2026-11-02"]').click();page.locator('[data-set="clear"]').click()
-  assert row('a').locator('.channel-schedule').inner_text()=='Следующее: 15 ноября'
+  assert row('a').locator('.channel-schedule .schedule-label').inner_text()=='Следующее: 15 ноября'
+  assert row('a').locator('.channel-schedule').get_attribute('data-urgency')=='hyper'
   page.locator('[data-ch="a"][data-d="2026-11-15"]').click();page.locator('[data-set="done"]').click()
-  assert row('a').locator('.channel-schedule').inner_text()=='Следующее: 1 января 2027'
+  assert row('a').locator('.channel-schedule .schedule-label').inner_text()=='Следующее: 1 января 2027'
   page.wait_for_timeout(300);page.reload()
-  assert row('a').locator('.channel-schedule').inner_text()=='Следующее: 1 января 2027'
+  assert row('a').locator('.channel-schedule .schedule-label').inner_text()=='Следующее: 1 января 2027'
   before=page.evaluate('localStorage.getItem("uploadtracker:v1")')
   page.evaluate("window.__testNow=Date.parse('2026-11-01T12:00:00+03:00');window.dispatchEvent(new Event('focus'))")
   assert row('b').locator('.schedule-today').count()==0
-  assert row('b').locator('.schedule-next').inner_text()=='Следующее: 15 ноября'
+  assert row('b').locator('.schedule-next .schedule-label').inner_text()=='Следующее: 15 ноября'
   assert row('b').locator('.schedule-overdue').count()==1
+  assert page.evaluate('JSON.parse(localStorage.getItem("uploadtracker:v1"))')==json.loads(before) if 'json' in globals() else page.evaluate('localStorage.getItem("uploadtracker:v1")')==before
+  # Verify overview cards also display urgency indicator cleanly
+  page.locator('[data-layout="overview"]').click()
+  assert page.locator('.overview-schedule .channel-schedule').count()>=3
   assert page.evaluate('localStorage.getItem("uploadtracker:v1")')==before
   for width in [1440,1024,390]:
    page.set_viewport_size({'width':width,'height':900})

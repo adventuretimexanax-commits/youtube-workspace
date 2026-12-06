@@ -636,7 +636,7 @@
   .workspace [hidden] { display: none !important; }
   .workspace-status:empty { display: none; }
 </style>
-<link rel="stylesheet" href="workspace-layout.css?v=next-publication-20261031">
+<link rel="stylesheet" href="workspace-layout.css?v=urgency-20261207">
 </head>
 <body>
 <div id="app-root">
@@ -703,7 +703,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="channel-order.js"></script>
-<script src="publication-schedule.js"></script>
+<script src="publication-schedule.js?v=urgency-20261207"></script>
 <script>
 (function () {
   var root = document.getElementById('app-root');
@@ -1240,12 +1240,27 @@
     return Number(dk.slice(8, 10)) + ' ' + MONTHS[Number(dk.slice(5, 7)) - 1] + (dk.slice(0, 4) !== TODAY.slice(0, 4) ? ' ' + dk.slice(0, 4) : '');
   }
   function scheduleHTML(ch) {
+    if (typeof publicationSchedule !== 'function') return '';
     var summary = publicationSchedule(ch, state.marks[ch.id], TODAY, frozenOn);
     if (summary.paused) return '<small class="channel-schedule schedule-paused">❄ На паузе</small>';
     var html = '';
-    if (summary.next) html += '<small class="channel-schedule ' + (summary.next === TODAY ? 'schedule-today' : 'schedule-next') + '">' +
-      (summary.next === TODAY ? 'Сегодня: ' : 'Следующее: ') + '<time datetime="' + summary.next + '">' + scheduleDate(summary.next) + '</time></small>';
-    if (summary.overdue) html += '<small class="channel-schedule schedule-overdue">Просрочено: <time datetime="' + summary.overdue + '">' + scheduleDate(summary.overdue) + '</time></small>';
+    if (summary.next) {
+      var u = publicationSchedule.urgency ? publicationSchedule.urgency(summary.next, TODAY) : null;
+      var uCls = u ? ' urgency-' + u.level : '';
+      var badge = u ? '<span class="schedule-badge">' + u.badge + '</span>' : '';
+      html += '<small class="channel-schedule ' + (summary.next === TODAY ? 'schedule-today' : 'schedule-next') + uCls + '"' + (u ? ' data-urgency="' + u.level + '" data-days="' + u.days + '"' : '') + '>' +
+        '<span class="schedule-dot" aria-hidden="true"></span>' +
+        '<span class="schedule-label">' + (summary.next === TODAY ? 'Сегодня: ' : 'Следующее: ') + '<time datetime="' + summary.next + '">' + scheduleDate(summary.next) + '</time></span>' +
+        badge + '</small>';
+    }
+    if (summary.overdue) {
+      var uo = publicationSchedule.urgency ? publicationSchedule.urgency(summary.overdue, TODAY) : null;
+      var oBadge = uo ? '<span class="schedule-badge">−' + uo.badge + '</span>' : '';
+      html += '<small class="channel-schedule schedule-overdue urgency-overdue" data-urgency="overdue">' +
+        '<span class="schedule-dot" aria-hidden="true"></span>' +
+        '<span class="schedule-label">Просрочено: <time datetime="' + summary.overdue + '">' + scheduleDate(summary.overdue) + '</time></span>' +
+        oBadge + '</small>';
+    }
     return html || '<small class="channel-schedule schedule-empty">Не запланировано</small>';
   }
   var orderSaving = false, draggedChannel = null;
@@ -1416,6 +1431,7 @@
           '<div class="card-id"><b>' + nameHTML(ch) + '</b>' +
             '<div class="streakline ' + (!isFrozen(ch) && sk > 0 ? 'hot' : '') + '">' + (!isFrozen(ch) && sk > 0 ? FLAME : '') +
             (isFrozen(ch) ? '❄ На паузе · история сохранена' : sk > 0 ? 'Серия: ' + sk + ' ' + plural(sk, ['день','дня','дней']) : 'Серии пока нет') + '</div>' +
+            (layout.mode === 'overview' && !isFrozen(ch) ? '<div class="overview-schedule">' + scheduleHTML(ch) + '</div>' : '') +
           '</div>' +
           '<div class="card-menu">' +
             '<button class="iconbtn" data-edit="' + ch.id + '" aria-label="Изменить">' +

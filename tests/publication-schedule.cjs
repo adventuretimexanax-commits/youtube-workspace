@@ -12,4 +12,17 @@ assert.equal(select(ch,{'2026-02-31':'plan','2026-13-01':'plan','bad':'plan','20
 assert.equal(select({...ch,start:'2026-11-01'},marks,now,none).overdue,null);
 assert.equal(select(ch,{'2026-10-31':'plan'},'2026-11-01',none).overdue,'2026-10-31','midnight changes urgency');
 assert.equal(JSON.stringify(marks),snapshot,'summary never rewrites raw plan marks');
-console.log('PASS: cross-month/year planning, today, overdue, done ignored, frozen/history, invalid dates, midnight, no mutations');
+// Verify 6-level urgency tiers
+assert.equal(select.urgency('2026-10-30','2026-10-31').level,'overdue');
+assert.equal(select.urgency('2026-10-31','2026-10-31').level,'critical');
+assert.equal(select.urgency('2026-10-31','2026-10-31').badge,'сегодня');
+assert.equal(select.urgency('2026-11-01','2026-10-31').level,'critical');
+assert.equal(select.urgency('2026-11-02','2026-10-31').level,'critical');
+assert.equal(select.urgency('2026-11-03','2026-10-31').level,'high');
+assert.equal(select.urgency('2026-11-04','2026-10-31').level,'orange');
+assert.equal(select.urgency('2026-11-05','2026-10-31').level,'yellow');
+assert.equal(select.urgency('2026-11-06','2026-10-31').level,'green');
+assert.equal(select.urgency('2026-11-07','2026-10-31').level,'green');
+assert.equal(select.urgency('2026-11-08','2026-10-31').level,'hyper');
+assert.equal(select.urgency('2026-11-15','2026-10-31').level,'hyper');
+console.log('PASS: cross-month/year planning, today, overdue, done ignored, frozen/history, invalid dates, midnight, no mutations, 6-level urgency scale');
